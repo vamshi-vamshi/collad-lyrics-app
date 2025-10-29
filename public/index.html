@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Collaborative Lyric Editor</title>
+  <link rel="stylesheet" href="/css/style.css">
+  <script src="/socket.io/socket.io.js"></script>
+</head>
+<body>
+  <div class="container">
+    <h1>Collaborative Lyric Editor</h1>
+    <nav>
+      <a href="/">Home</a>
+      <a href="/about">About</a>
+      <a href="/contact">Contact</a>
+    </nav>
+
+    <div id="userForm">
+      <input id="username" placeholder="Enter your name" />
+      <input id="lyricId" placeholder="Enter Lyric ID" />
+      <input id="title" placeholder="Enter Song Title (optional)" />
+      <button id="joinBtn">Join Room</button>
+    </div>
+
+    <!-- Author and Title Labels -->
+    <div style="margin: 10px 0; font-weight: 600; color: #ff6f61;">
+      <span id="titleLabel" style="display:none;">Title: Untitled</span><br>
+      <span id="authorLabel" style="display:none;">Author: (not set)</span>
+    </div>
+
+    <textarea id="editor" placeholder="Start typing lyrics..." disabled></textarea>
+
+    <!-- 🎤 Sing My Song Section -->
+    <div style="margin-top: 10px; text-align:center;">
+      <button id="speakBtn" disabled>🎤 Sing My Song</button>
+      <button id="stopBtn" disabled>⏹ Stop</button>
+    </div>
+  </div>
+
+  <footer>🎶 Collab Lyrics App - Make Music Together</footer>
+
+  <script src="/js/main.js"></script>
+
+  <script>
+    // 🎵 Enhanced Singing Feature
+    const speakBtn = document.getElementById('speakBtn');
+    const stopBtn = document.getElementById('stopBtn');
+    const editor = document.getElementById('editor');
+    let speaking = false;
+
+    speakBtn.addEventListener('click', () => {
+      const lyrics = editor.value.trim();
+      if (!lyrics) return alert('Write some lyrics first!');
+
+      const lines = lyrics.split(/\n+/); // Split into lines
+      speaking = true;
+      speakBtn.disabled = true;
+      stopBtn.disabled = false;
+
+      // Function to speak each line with a small pause
+      const speakLine = (index) => {
+        if (!speaking || index >= lines.length) {
+          speakBtn.disabled = false;
+          stopBtn.disabled = true;
+          return;
+        }
+
+        const line = lines[index].trim();
+        if (line) {
+          const utterance = new SpeechSynthesisUtterance(line);
+          utterance.lang = 'en-US';
+          utterance.rate = 0.95; // slower for rhythm
+          utterance.pitch = 1.15; // slightly musical tone
+
+          // When one line ends, wait a bit, then sing the next
+          utterance.onend = () => {
+            setTimeout(() => speakLine(index + 1), 600);
+          };
+
+          speechSynthesis.speak(utterance);
+        } else {
+          speakLine(index + 1); // skip blank lines
+        }
+      };
+
+      speakLine(0);
+    });
+
+    stopBtn.addEventListener('click', () => {
+      speaking = false;
+      speechSynthesis.cancel();
+      speakBtn.disabled = false;
+      stopBtn.disabled = true;
+    });
+
+    // Enable sing button after joining a room
+    document.getElementById('joinBtn').addEventListener('click', () => {
+      setTimeout(() => {
+        speakBtn.disabled = false;
+      }, 1500);
+    });
+  </script>
+</body>
+</html>
